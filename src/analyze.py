@@ -1,9 +1,9 @@
 """Summarise a run directory into a CSV and charts.
 
-    python -m src.analyze                  # latest run in out/runs/
+    python -m src.analyze                  # latest run in data/runs/
     python -m src.analyze <run-name>
 
-Writes out/runs/<name>/summary.csv, per_run.csv and charts/*.png.
+Writes data/runs/<name>/summary.csv, per_run.csv and charts/*.png.
 """
 import csv
 import json

@@ -9,7 +9,7 @@ Reported only (TCP and QUIC cannot always fill a lossy link, which is the real e
   - TCP download throughput       iperf3 -R
   - browser download of 10 MB     per protocol, through Chrome
 
-Writes out/calibration.json. Exit code 1 if any check fails.
+Writes data/calibration.json. Exit code 1 if any check fails.
 """
 import argparse
 import json
@@ -116,8 +116,9 @@ def main() -> None:
         print(f"  loss      {r['udp_loss_pct']:7.2f} %   (target {n.loss_pct})   reorder {r['udp_reorder_pct']:.3f} %   udp jitter {r['udp_jitter_ms']:.1f} ms")
         print(f"  TCP       {r['tcp_mbit']:7.2f} Mbit   browser " + "  ".join(f"{p}={r[f'browser_{p}_mbit']:.2f}" for p in C.PROTOCOLS))
     netem.clear()
-    (C.OUT_DIR / "calibration.json").write_text(json.dumps(results, indent=1, default=str))
-    R.give_back(C.OUT_DIR / "calibration.json")
+    C.DATA_DIR.mkdir(exist_ok=True)
+    C.CALIBRATION.write_text(json.dumps(results, indent=1, default=str))
+    R.give_back(C.CALIBRATION)
     sys.exit(0 if all(r["ok"] for r in results) else 1)
 
 

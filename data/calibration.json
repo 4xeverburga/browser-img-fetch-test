@@ -1,0 +1,34 @@
+[
+ {
+  "profile": "fast",
+  "target": {
+   "rtt_ms": 10,
+   "down_mbit": 100,
+   "up_mbit": 20,
+   "loss_pct": 0.0,
+   "jitter_ms": 1,
+   "reorder_pct": 0.0,
+   "kind": "tc"
+  },
+  "rtt_avg": 10.378,
+  "rtt_min": 9.326,
+  "rtt_max": 11.464,
+  "rtt_mdev": 0.524,
+  "udp_capacity_mbit": 95.89259683621377,
+  "udp_jitter_ms": 0.3746025166195801,
+  "udp_loss_pct": 0,
+  "udp_reorder_pct": 0.0,
+  "udp_packets": 8004,
+  "tcp_mbit": 93.5612224240034,
+  "browser_h1_mbit": 86.6502220850289,
+  "browser_h2_mbit": 87.11816388008083,
+  "browser_h3_mbit": 89.51667911628067,
+  "checks": {
+   "rtt": true,
+   "capacity": true,
+   "loss": true,
+   "reorder": true
+  },
+  "ok": true
+ }
+]

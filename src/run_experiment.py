@@ -5,7 +5,7 @@
     python -m src.run_experiment --protocols h3 --networks slow --reps 1
 
 Every run gets a fresh browser process (cold DNS, connections, TLS/QUIC state).
-Raw results: out/runs/<timestamp>/runs.jsonl, one line per run.
+Raw results: data/runs/<timestamp>/runs.jsonl, one line per run.
 """
 import argparse
 import dataclasses
@@ -42,7 +42,7 @@ def start_page_server() -> None:
 
 
 def give_back(path: Path) -> None:
-    """The runner is root (tc needs it); hand files under out/ back to the repo owner."""
+    """The runner is root (tc needs it); hand files it writes back to the repo owner."""
     st = C.ROOT.stat()
     for f in [path, *path.rglob("*")] if path.is_dir() else [path]:
         os.chown(f, st.st_uid, st.st_gid)

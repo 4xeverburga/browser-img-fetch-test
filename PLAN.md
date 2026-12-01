@@ -201,7 +201,7 @@ OUT_DIR           = "out"         # gitignored: generated assets, certs, raw run
 │   ├── netem.py               # applies/clears a profile in the runner (htb + netem + ifb)
 │   ├── calibrate.py           # checks RTT/rate per profile and protocol
 │   ├── run_experiment.py      # main loop: shuffle cells → shape → fresh context → collect → jsonl
-│   ├── analyze.py             # out/runs/* → summary.csv + charts
+│   ├── analyze.py             # data/runs/* → summary.csv + charts
 │   ├── cdn/
 │   │   ├── caddy/{Dockerfile,Caddyfile}
 │   │   └── nginx/{Dockerfile,nginx.conf}
@@ -209,10 +209,12 @@ OUT_DIR           = "out"         # gitignored: generated assets, certs, raw run
 │       ├── Dockerfile         # playwright/python image + iproute2
 │       └── page/{index.html,loader.js}
 ├── out/                       # gitignored, regenerated at any time
-│   ├── assets/  certs/  traces/   # traces: the original Chrome recordings
+│   └── assets/  certs/
+├── data/                      # persisted results
 │   ├── calibration.json
-│   └── runs/<timestamp>/{raw/*.jsonl, summary.csv, charts/*.png}
-└── reports/                   # committed: the write-up, plus selected charts copied from out/
+│   ├── runs/<timestamp>/{runs.jsonl, config.json, manifest.json, summary.csv, per_run.csv, charts/*.png}
+│   └── traces/                # original Chrome recordings (gitignored)
+└── reports/                   # committed: the write-up, plus selected charts copied from data/
 ```
 
 ## Steps
@@ -243,8 +245,8 @@ OUT_DIR           = "out"         # gitignored: generated assets, certs, raw run
    - small-image latency compared with outlier presence
    - main-thread cost per cell
 
-   Medians compare cells using bootstrapped 95% CIs. Charts go to `out/`, and
-   the ones chosen for the write-up are copied to `reports/`.
+   Medians compare cells using bootstrapped 95% CIs. Charts go to `data/runs/<name>/charts/`,
+   and the ones chosen for the write-up are copied to `reports/`.
 
 ## Hypotheses to check
 

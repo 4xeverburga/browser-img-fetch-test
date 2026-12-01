@@ -59,8 +59,10 @@ PAGE_PORT = 8000
 
 # ---------- paths ----------
 ROOT = Path(__file__).resolve().parent
-OUT_DIR = ROOT / "out"         # gitignored
+OUT_DIR = ROOT / "out"         # gitignored, disposable: regenerate at any time
 ASSETS_DIR = OUT_DIR / "assets"
 CERTS_DIR = OUT_DIR / "certs"
-RUNS_DIR = OUT_DIR / "runs"
 MANIFEST = ASSETS_DIR / "manifest.json"
+DATA_DIR = ROOT / "data"       # persisted results
+RUNS_DIR = DATA_DIR / "runs"
+CALIBRATION = DATA_DIR / "calibration.json"
