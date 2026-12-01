@@ -68,6 +68,7 @@ window.runImages = async ({ urls, render, timeoutMs }) => {
     }));
 
   return {
+    t0Epoch: performance.timeOrigin + t0,  // lets recordings line up frames with image timings
     timedOut,
     totalMs: Math.max(...per.map((p) => p.done ?? 0)),
     per,
