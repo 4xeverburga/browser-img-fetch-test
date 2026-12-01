@@ -138,9 +138,12 @@ def main() -> None:
     rng = random.Random(C.SEED)
     sizes = target_sizes(rng)
     body_types = assign_types(sum(1 for _, o in sizes if not o), rng)
-    if C.ASSETS_DIR.exists():
-        shutil.rmtree(C.ASSETS_DIR)
-    (C.ASSETS_DIR / "img").mkdir(parents=True)
+    # empty the folder in place: the cdn container bind-mounts it, and
+    # deleting the folder itself would leave the server serving a stale mount
+    C.ASSETS_DIR.mkdir(parents=True, exist_ok=True)
+    for child in C.ASSETS_DIR.iterdir():
+        shutil.rmtree(child) if child.is_dir() else child.unlink()
+    (C.ASSETS_DIR / "img").mkdir()
 
     items, bi = [], 0
     for target, outlier in sizes:

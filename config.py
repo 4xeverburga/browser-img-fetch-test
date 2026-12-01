@@ -5,11 +5,11 @@ from pathlib import Path
 SEED = 42
 
 # ---------- image set (defaults come from the recorded CMS trace) ----------
-IMAGE_COUNT = 93
+IMAGE_COUNT = 46
 SIZE_MEDIAN_KB = 11            # body of the distribution: lognormal
 SIZE_SIGMA = 1.3               # lognormal spread
 SIZE_MIN_KB = 0.3
-OUTLIER_FRACTION = 0.03        # ~3 of 93
+OUTLIER_FRACTION = 0.03        # 3% (1 of 46)
 OUTLIER_SIZE_KB = (1000, 1800)
 OUTLIER_TYPE = "jpeg"          # outliers are photos
 TYPE_MIX = {"svg": 0.60, "jpeg": 0.23, "png": 0.06, "webp": 0.0, "ico": 0.01}
