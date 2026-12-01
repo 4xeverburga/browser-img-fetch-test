@@ -75,7 +75,8 @@ def calibrate(name: str) -> dict:
     cap = udp(n.down_mbit * 1.3, secs)
     r["udp_capacity_mbit"] = cap["mbit"]
     # small datagrams so even the slow link sends enough packets to measure loss
-    spread = udp(n.down_mbit * 0.3, secs, size=200)
+    # capped at ~2000 packets/s: faster than that, iperf's receiver drops packets itself
+    spread = udp(min(n.down_mbit * 0.3, 2000 * 200 * 8 / 1e6), secs, size=200)
     r.update({"udp_jitter_ms": spread["jitter_ms"], "udp_loss_pct": spread["loss_pct"],
               "udp_reorder_pct": 100 * spread["out_of_order"] / max(1, spread["packets"]),
               "udp_packets": spread["packets"]})
