@@ -116,6 +116,7 @@ def main() -> None:
         print(f"  TCP       {r['tcp_mbit']:7.2f} Mbit   browser " + "  ".join(f"{p}={r[f'browser_{p}_mbit']:.2f}" for p in C.PROTOCOLS))
     netem.clear()
     (C.OUT_DIR / "calibration.json").write_text(json.dumps(results, indent=1, default=str))
+    R.give_back(C.OUT_DIR / "calibration.json")
     sys.exit(0 if all(r["ok"] for r in results) else 1)
 
 

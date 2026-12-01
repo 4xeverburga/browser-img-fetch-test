@@ -12,6 +12,7 @@ import dataclasses
 import functools
 import http.server
 import json
+import os
 import random
 import socketserver
 import ssl
@@ -38,6 +39,13 @@ def start_page_server() -> None:
     socketserver.TCPServer.allow_reuse_address = True
     srv = socketserver.ThreadingTCPServer(("127.0.0.1", C.PAGE_PORT), handler)
     threading.Thread(target=srv.serve_forever, daemon=True).start()
+
+
+def give_back(path: Path) -> None:
+    """The runner is root (tc needs it); hand files under out/ back to the repo owner."""
+    st = C.ROOT.stat()
+    for f in [path, *path.rglob("*")] if path.is_dir() else [path]:
+        os.chown(f, st.st_uid, st.st_gid)
 
 
 def check_server() -> None:
@@ -137,6 +145,7 @@ def main() -> None:
             f.write(json.dumps(row) + "\n")
             f.flush()
             total = f"{res['totalMs'] / 1000:6.2f}s" if res.get("totalMs") else "   n/a "
+            give_back(out)
             print(f"[{i:3}/{len(cells)}] {proto} {net:6} rep {rep:2}  total {total}  {'OK' if not problems else problems}", flush=True)
     netem.clear()
 
