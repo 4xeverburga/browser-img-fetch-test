@@ -15,7 +15,11 @@ window.runImages = async ({ urls, render, timeoutMs }) => {
 
   performance.setResourceTimingBufferSize(10000);
   performance.clearResourceTimings();
+  // one fixed slot per image, in request order, so where an image appears shows
+  // which request finished (appending on arrival would always fill left to right)
   const grid = document.getElementById("grid");
+  grid.replaceChildren(...urls.map(() => Object.assign(document.createElement("div"), { className: "slot" })));
+  const slots = grid.children;
   const per = urls.map((url) => ({ url, ok: false }));
   const t0 = performance.now();
 
@@ -32,7 +36,7 @@ window.runImages = async ({ urls, render, timeoutMs }) => {
         const img = new Image();
         img.src = URL.createObjectURL(blob);
         await img.decode().catch((e) => { r.decodeError = String(e); });
-        grid.appendChild(img);
+        slots[i].appendChild(img);
       }
       r.done = performance.now() - t0;
       r.ok = res.ok;
