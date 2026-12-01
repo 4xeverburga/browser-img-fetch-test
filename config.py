@@ -50,7 +50,7 @@ EXPECTED_NEXT_HOP = {"h1": "http/1.1", "h2": "h2", "h3": "h3"}
 
 # ---------- run ----------
 PROTOCOLS = ["h1", "h2", "h3"]
-REPETITIONS = 15
+REPETITIONS = 30
 RUN_TIMEOUT_S = 120
 RENDER_MODE = "decode"         # "fetch_only" | "decode"
 COLD_CONNECTIONS = True
