@@ -41,7 +41,8 @@ JITTER_MODE = "ordered"
 QUEUE_MS = 100                 # buffer size, in ms of traffic at the link rate
 
 # ---------- server ----------
-SERVER = "nginx"               # "nginx" | "caddy" (caddy not implemented yet)
+SERVER = "caddy"               # "caddy" | "nginx". Must match `SERVER=` given to docker compose.
+                               # nginx's QUIC caps h3 at ~half a clean 100 Mbit link (measured), so caddy is the default.
 CDN_HOST = "cdn.test"
 PROTOCOL_PORTS = {"h1": 8441, "h2": 8442, "h3": 8443}
 EXPECTED_NEXT_HOP = {"h1": "http/1.1", "h2": "h2", "h3": "h3"}
@@ -57,7 +58,7 @@ CPU_THROTTLE = 1               # CDP CPU throttling; 4 approximates a mid-range 
 PAGE_PORT = 8000
 
 # ---------- paths ----------
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parent
 OUT_DIR = ROOT / "out"         # gitignored
 ASSETS_DIR = OUT_DIR / "assets"
 CERTS_DIR = OUT_DIR / "certs"

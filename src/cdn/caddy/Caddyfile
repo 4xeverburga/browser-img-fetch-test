@@ -1,0 +1,34 @@
+{
+	auto_https off
+	admin off
+	servers :8441 {
+		protocols h1
+	}
+	servers :8442 {
+		protocols h1 h2
+	}
+	servers :8443 {
+		protocols h3
+	}
+}
+
+(site) {
+	tls /certs/cdn.fullchain.crt /certs/cdn.key
+	root * /srv/assets
+	header {
+		Access-Control-Allow-Origin "*"
+		Timing-Allow-Origin "*"
+		Cache-Control "no-store"
+	}
+	file_server
+}
+
+https://cdn.test:8441 {
+	import site
+}
+https://cdn.test:8442 {
+	import site
+}
+https://cdn.test:8443 {
+	import site
+}

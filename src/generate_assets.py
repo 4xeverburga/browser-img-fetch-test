@@ -156,8 +156,9 @@ def main() -> None:
     else:
         items.sort(key=lambda x: x["outlier"])
 
-    # a large file for calibrating throughput
-    (C.ASSETS_DIR / "calib.bin").write_bytes(random.Random(1).randbytes(10 * 1024 * 1024))
+    # files for calibrating throughput (calibrate.py picks one that takes ~5 s per profile)
+    for mb in (1, 10):
+        (C.ASSETS_DIR / f"calib_{mb}m.bin").write_bytes(random.Random(mb).randbytes(mb * 1024 * 1024))
 
     total = sum(i["bytes"] for i in items)
     C.MANIFEST.write_text(json.dumps({"seed": C.SEED, "total_bytes": total, "images": items}, indent=1))

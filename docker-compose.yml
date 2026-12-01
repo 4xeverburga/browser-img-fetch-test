@@ -1,0 +1,30 @@
+name: img-fetch-test
+
+# SERVER=caddy (default) or SERVER=nginx; must match config.SERVER
+services:
+  cdn:
+    build: src/cdn/${SERVER:-caddy}
+    cap_add: [NET_ADMIN]
+    environment:
+      GZIP: ${GZIP:-off}
+    volumes:
+      - ./out/assets:/srv/assets:ro
+      - ./out/certs:/certs:ro
+    networks:
+      lab:
+        aliases: [cdn.test]
+
+  runner:
+    build:
+      context: .
+      dockerfile: src/runner/Dockerfile
+    cap_add: [NET_ADMIN]
+    shm_size: 2gb
+    volumes:
+      - .:/work
+    networks: [lab]
+    depends_on: [cdn]
+    command: ["sleep", "infinity"]
+
+networks:
+  lab: {}
