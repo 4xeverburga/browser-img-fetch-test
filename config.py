@@ -9,7 +9,7 @@ IMAGE_COUNT = 46
 SIZE_MEDIAN_KB = 11            # body of the distribution: lognormal
 SIZE_SIGMA = 1.3               # lognormal spread
 SIZE_MIN_KB = 0.3
-OUTLIER_FRACTION = 0.03        # 3% (1 of 46)
+OUTLIER_FRACTION = 0.03        # 3% 
 OUTLIER_SIZE_KB = (1000, 1800)
 OUTLIER_TYPE = "jpeg"          # outliers are photos
 TYPE_MIX = {"svg": 0.60, "jpeg": 0.23, "png": 0.06, "webp": 0.0, "ico": 0.01}
@@ -31,9 +31,10 @@ class Net:
 
 NETWORKS = {
     #             rtt_ms       down            up              loss          jitter
-    "fast":   Net(rtt_ms=10,  down_mbit=100, up_mbit=20,   loss_pct=0.0, jitter_ms=1),
-    "medium": Net(rtt_ms=60,  down_mbit=20,  up_mbit=5,    loss_pct=0.1, jitter_ms=8),
-    "slow":   Net(rtt_ms=150, down_mbit=1.6, up_mbit=0.75, loss_pct=1.0, jitter_ms=30),
+    # Peru: no nearby edge/CDN PoPs, so even fast connections see >= 60 ms RTT
+    "fast":   Net(rtt_ms=60,  down_mbit=100, up_mbit=20,   loss_pct=0.0, jitter_ms=1),
+    "medium": Net(rtt_ms=120, down_mbit=20,  up_mbit=5,    loss_pct=0.1, jitter_ms=8),
+    "slow":   Net(rtt_ms=200, down_mbit=1.6, up_mbit=0.75, loss_pct=1.0, jitter_ms=30),
 }
 # "ordered": netem `slot` (measured: 0% reordering, stable spread under load)
 # "netem_default": netem `delay X Y` (measured: ~77% of packets reordered; comparison only)
