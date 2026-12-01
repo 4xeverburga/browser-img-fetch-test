@@ -34,7 +34,7 @@ order, generated once from a fixed seed.
 │    ├─ ifb0 (ingress): downlink rate + RTT/2 + loss      │
 │    └─ fetch() ──────────────► cdn.test                  │
 │                                                         │
-│  cdn (nginx)   :8441 h1 │ :8442 h2 │ :8443 h3 (QUIC)    │
+│  cdn (caddy)   :8441 h1 │ :8442 h2 │ :8443 h3 (QUIC)    │
 └─────────────────────────────────────────────────────────┘
 ```
 
@@ -58,13 +58,14 @@ order, generated once from a fixed seed.
 
 | Server | h1/h2/h3 | Prioritization | Notes |
 |---|---|---|---|
-| **nginx** (official mainline image) | yes, h3 via `listen ... quic` | basic | The most widely deployed origin and the closest to a "typical" server. Choosing protocol per port is straightforward. **Default.** |
-| Caddy | yes, built in | limited (Go stack) | Simplest config and automatic internal TLS. Use it as an optional second server to check results don't depend on one server. |
+| **Caddy** (quic-go) | yes, built in | limited (Go stack) | **Default.** In calibration it reached 89 of 100 Mbit over h3, on par with h2. |
+| nginx (official mainline image) | yes, h3 via `listen ... quic` | basic | Kept as the alternative. Measured: its QUIC stack capped h3 at ~43 of 100 Mbit while h1/h2 reached ~87, which would bias every h3 result. |
 | H2O | yes | strongest (RFC 9218) | Used by Fastly. Good for studying prioritization later, but less common. |
 | Python (hypercorn + aioquic) | yes | — | Rejected: server CPU would add noise to the timings. |
 
-The server is a config switch (`SERVER = "nginx" | "caddy"`), so its effect can
-be checked later.
+The server is a switch: `SERVER=caddy|nginx docker compose up -d --build`, and
+`config.SERVER` must match. The runner checks the `Server` response header at
+startup and refuses to run if they differ.
 
 ### Network simulation
 
@@ -85,13 +86,18 @@ How the tc setup is built:
 - **RTT is split RTT/2 per direction.** Loss is applied to the downlink only.
 - **Jitter keeps packets in order.** Real jitter comes from FIFO queues: delay
   varies, but packets stay in order (real paths reorder well under 1%).
-  - netem's default jitter samples each packet's delay independently, so
-    packets overtake each other. TCP (h1/h2) reads that as loss and is
-    penalised far more than QUIC, which would bias the comparison.
-  - So `JITTER_MODE = "ordered"` sets netem to preserve order: per-packet delay
-    still varies, but no packet overtakes another. The exact tc incantation is
-    confirmed in calibration.
+  - netem's default jitter samples each packet's delay independently.
+    Measured: **77% of packets reordered**. TCP (h1/h2) reads that as loss and
+    is penalised far more than QUIC, which would bias the comparison.
+  - `JITTER_MODE = "ordered"` uses netem `slot` (made to emulate bursty
+    Wi-Fi/LTE links): packets are held and released in bursts, so delay only
+    grows and order is kept. Measured: 0% reordering, and the same delay
+    spread idle and under load. (`delay X Y rate R` also kept order, but its
+    spread collapsed under load.)
   - Reordering is a separate, explicit knob (`reorder_pct`, default 0).
+- **NIC offloads are off on both containers** (TSO/GSO/GRO). Otherwise Docker's
+  virtual NICs pass 64 KB chunks and netem drops or delays a whole chunk as one
+  packet.
 - **Queue size is set from the bandwidth-delay product.** `QUEUE_MS` sets how
   many milliseconds of traffic the buffer holds, which avoids accidental
   bufferbloat.
@@ -128,7 +134,9 @@ Each run writes one row per request and one summary row.
 | Main-thread cost | longtask total, max rAF gap | Answers "does it block the CPU?" |
 | Protocol check | `nextHopProtocol` | **The run is invalid if this doesn't match the cell** (catches silent QUIC→h2 fallback) |
 
-## `src/config.py` (everything adjustable lives here)
+## `config.py` (repo root; everything adjustable lives here)
+
+The current values are in the file itself. Sketch:
 
 ```python
 from dataclasses import dataclass
@@ -183,11 +191,11 @@ OUT_DIR           = "out"         # gitignored: generated assets, certs, raw run
 ```
 .
 ├── PLAN.md
-├── README.md
+├── config.py                  # every parameter
+├── pyproject.toml, uv.lock    # uv, Python 3.13; the runner image installs from the lock
 ├── docker-compose.yml
-├── .gitignore                 # out/
-├── src/
-│   ├── config.py
+├── .gitignore                 # out/, .venv/
+├── src/                       # run from the root as: python -m src.<name>
 │   ├── generate_assets.py     # seeded: real JPEG/PNG/WebP via Pillow, padded SVG → out/assets + manifest.json
 │   ├── certs.py               # local CA + cdn.test cert → out/certs, prints the SPKI hash
 │   ├── netem.py               # applies/clears a profile in the runner (htb + netem + ifb)
@@ -195,13 +203,14 @@ OUT_DIR           = "out"         # gitignored: generated assets, certs, raw run
 │   ├── run_experiment.py      # main loop: shuffle cells → shape → fresh context → collect → jsonl
 │   ├── analyze.py             # out/runs/* → summary.csv + charts
 │   ├── cdn/
-│   │   ├── nginx/{Dockerfile,nginx.conf}
-│   │   └── caddy/{Dockerfile,Caddyfile}
+│   │   ├── caddy/{Dockerfile,Caddyfile}
+│   │   └── nginx/{Dockerfile,nginx.conf}
 │   └── runner/
 │       ├── Dockerfile         # playwright/python image + iproute2
 │       └── page/{index.html,loader.js}
 ├── out/                       # gitignored, regenerated at any time
-│   ├── assets/  certs/
+│   ├── assets/  certs/  traces/   # traces: the original Chrome recordings
+│   ├── calibration.json
 │   └── runs/<timestamp>/{raw/*.jsonl, summary.csv, charts/*.png}
 └── reports/                   # committed: the write-up, plus selected charts copied from out/
 ```
@@ -211,15 +220,18 @@ OUT_DIR           = "out"         # gitignored: generated assets, certs, raw run
 1. **Skeleton.** Create `src/`, `config.py` and `.gitignore`. Write
    `generate_assets.py` and check that the generated size histogram matches the
    config.
-2. **Server.** Run nginx with three protocol ports. Check each one with
+2. **Server.** Run Caddy (and nginx as an alternative) with three protocol ports. Check each one with
    `curl --http1.1`, `--http2` and `--http3`.
-3. **Shaping.** Write `netem.py` and `calibrate.py`. For every profile, the
-   following must land within ±10% of the config:
-   - `ping` RTT
-   - `curl` throughput on a 10 MB download
-   - the same download over h3, to confirm QUIC is shaped too
-   - delay spread close to `jitter_ms`, with reordering under 0.1% when
-     `reorder_pct = 0` (measured with a packet capture or `iperf3` UDP)
+3. **Shaping.** Write `netem.py` and `calibrate.py`. Checks per profile:
+   - `ping` RTT within ±10%
+   - link capacity within ±10%: UDP sent at 1.3× the rate, received rate
+     measured. UDP is used because TCP can't fill a lossy link (at 1% loss and
+     150 ms, the Mathis limit is ~1 Mbit on a 1.6 Mbit link). That is a real
+     effect, not a shaping error.
+   - loss within 3 binomial standard errors, measured with small UDP datagrams
+     so the slow link sends enough packets
+   - reordering under 0.1%
+   - reported only: TCP throughput, and a browser download per protocol
 4. **Page and runner.** Do one manual run per protocol and check that
    `nextHopProtocol` is right (`http/1.1`, `h2`, `h3`).
 5. **Smoke test.** Run all 9 cells with 2 repetitions each to check the
